@@ -1,0 +1,48 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Python tooling & test artifacts
+.env
+.env.*
+.pytest_cache/
+.python-version
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.hypothesis/
+htmlcov/
+*.log
+
+# AI/ML: model weights, checkpoints & serialization formats
+*.safetensors
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.onnx
+*.gguf
+*.ggml
+*.hdf5
+
+# AI/ML: experiment tracking & run logs
+wandb/
+mlruns/
+lightning_logs/
+runs/
+
+# Fine-tuning outputs
+checkpoints/
+finetuned/
+fine_tuned/
+finetuned_model/
+adapter_config.json
+adapter_model.*
