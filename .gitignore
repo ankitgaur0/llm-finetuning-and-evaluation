@@ -8,10 +8,13 @@ wheels/
 
 # Virtual environments
 .venv
+venv/
+env/
 
 # Python tooling & test artifacts
 .env
 .env.*
+!.env.example
 .pytest_cache/
 .python-version
 .ruff_cache/
@@ -32,17 +35,40 @@ htmlcov/
 *.gguf
 *.ggml
 *.hdf5
+*.pkl
 
 # AI/ML: experiment tracking & run logs
 wandb/
 mlruns/
 lightning_logs/
 runs/
+checkpoints/
 
 # Fine-tuning outputs
-checkpoints/
 finetuned/
 fine_tuned/
 finetuned_model/
 adapter_config.json
 adapter_model.*
+outputs/
+
+# Data files (JSONL datasets)
+*.jsonl
+data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Misc
+.cache/
+.tmp/
+temp/

@@ -1,0 +1,39 @@
+# Model Registry - Define models and their configurations
+# Format: alias: { hf_id, chat_template, max_seq_len }
+
+models:
+  # Small models for quick iteration
+  smol_llm:
+    hf_id: "HuggingFaceTB/SmolLM-135M"
+    chat_template: "alpaca"
+    max_seq_len: 2048
+    parameters: "135M"
+
+  # Medium models
+  llama2_7b:
+    hf_id: "meta-llama/Llama-2-7b"
+    chat_template: "llama2"
+    max_seq_len: 4096
+    parameters: "7B"
+
+  mistral_7b:
+    hf_id: "mistralai/Mistral-7B-v0.1"
+    chat_template: "mistral"
+    max_seq_len: 8192
+    parameters: "7B"
+
+  # Encoder-only models
+  modernbert_base:
+    hf_id: "answerdotai/ModernBERT-base"
+    chat_template: null
+    max_seq_len: 8192
+    parameters: "149M"
+    task: "classification"
+
+  # Embedding models
+  bge_small:
+    hf_id: "BAAI/bge-small-en-v1.5"
+    chat_template: null
+    max_seq_len: 512
+    parameters: "33M"
+    task: "embedding"

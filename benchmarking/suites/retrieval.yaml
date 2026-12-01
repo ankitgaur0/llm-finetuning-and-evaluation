@@ -1,0 +1,21 @@
+# Retrieval and information extraction benchmarks
+# Test models on retrieving and extracting information
+
+benchmarks:
+  qa:
+    description: "Question Answering"
+    dataset: "qa_v1"
+    num_samples: 200
+    metric: "f1"
+
+  ner:
+    description: "Named Entity Recognition"
+    dataset: "ner_v1"
+    num_samples: 100
+    metric: "f1"
+
+  summarization:
+    description: "Text Summarization"
+    dataset: "summarization_v1"
+    num_samples: 50
+    metric: "rouge"

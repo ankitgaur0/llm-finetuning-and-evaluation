@@ -1,0 +1,23 @@
+# Example Project Configuration
+
+model_name: "HuggingFaceTB/SmolLM-135M"
+method: "lora"  # Options: lora, sft, qlora
+
+# Training parameters
+learning_rate: 2e-4
+batch_size: 8
+num_epochs: 3
+max_seq_len: 2048
+warmup_steps: 500
+
+# LoRA parameters
+lora_r: 8
+lora_alpha: 16
+lora_dropout: 0.05
+
+# Paths
+output_dir: "./runs/example_project"
+data_dir: "./data"
+
+# Seed for reproducibility
+seed: 42

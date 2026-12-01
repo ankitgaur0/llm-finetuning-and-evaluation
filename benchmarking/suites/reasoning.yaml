@@ -1,0 +1,21 @@
+# Reasoning benchmarks
+# Test models on reasoning, logic, and step-by-step problem solving
+
+benchmarks:
+  logical_inference:
+    description: "Test logical reasoning and inference"
+    dataset: "reasoning_v1"
+    num_samples: 100
+    metric: "accuracy"
+
+  arithmetic:
+    description: "Test arithmetic and mathematical reasoning"
+    dataset: "arithmetic_v1"
+    num_samples: 50
+    metric: "accuracy"
+
+  common_sense:
+    description: "Test common sense reasoning"
+    dataset: "commonsense_v1"
+    num_samples: 100
+    metric: "accuracy"
