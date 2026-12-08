@@ -1,11 +1,13 @@
-# Smoke run: proves the pipeline end to end on a small GPU. Not a result.
+# Local / smoke run: proves the pipeline end to end on a 4 GB GPU. Not a resume result.
+# Measured on RTX 3050 Laptop 4 GB: GRPO peak ~2.6 GB, ~42 s/step; eval peak ~1.5 GB.
+# bf16 without 4-bit OOMs on 4 GB. Install bitsandbytes first: uv sync --extra quant
 project: p03_tax_reasoning_grpo
 seed: 42
 
 model:
   name: Qwen/Qwen3-0.6B
   torch_dtype: bfloat16
-  load_in_4bit: false                 # set true on a 4 GB GPU (needs bitsandbytes)
+  load_in_4bit: true
 
 teacher:
   name: null
@@ -15,7 +17,7 @@ teacher:
   max_prompts: 50
 
 data:
-  dir: llm_finetuning/projects/p03_tax_reasoning_grpo/data
+  dir: llm_finetuning/projects/p03_tax_reasoning_grpo/data/smoke   # kept apart from full.yaml data
   n_train: 200
   n_heldout: 40
   heldout_template_fraction: 0.2
@@ -39,8 +41,8 @@ grpo:
   max_completion_length: 384
   beta: 0.04
   loss_type: dapo
-  per_device_train_batch_size: 4
-  gradient_accumulation_steps: 1
+  per_device_train_batch_size: 2      # 2 x 2 = 4 completions/step = one prompt's group
+  gradient_accumulation_steps: 2
   max_steps: 20
   save_steps: 10
 
