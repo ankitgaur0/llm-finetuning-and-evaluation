@@ -1,0 +1,57 @@
+# Smoke run: proves the pipeline end to end on a small GPU. Not a result.
+project: p03_tax_reasoning_grpo
+seed: 42
+
+model:
+  name: Qwen/Qwen3-0.6B
+  torch_dtype: bfloat16
+  load_in_4bit: false                 # set true on a 4 GB GPU (needs bitsandbytes)
+
+teacher:
+  name: null
+  samples_per_prompt: 2
+  temperature: 0.7
+  enable_thinking: false
+  max_prompts: 50
+
+data:
+  dir: llm_finetuning/projects/p03_tax_reasoning_grpo/data
+  n_train: 200
+  n_heldout: 40
+  heldout_template_fraction: 0.2
+  difficulty_mix: {easy: 0.5, mid: 0.4, hard: 0.1}
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear
+
+rewards:
+  enabled: [numeric, format, length]
+  weights: {numeric: 1.0, format: 0.2, length: 1.0}
+  tolerance: 0.01
+  length_max_chars: 2500
+
+grpo:
+  learning_rate: 5.0e-5
+  num_generations: 4
+  max_completion_length: 384
+  beta: 0.04
+  loss_type: dapo
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 1
+  max_steps: 20
+  save_steps: 10
+
+sft:
+  learning_rate: 2.0e-5
+  num_train_epochs: 1
+  max_length: 1536
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+
+eval:
+  max_new_tokens: 384
+  batch_size: 4
+  enable_thinking: false

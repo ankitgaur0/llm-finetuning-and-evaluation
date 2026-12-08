@@ -1,50 +1,60 @@
-"""Base trainer class with common functionality."""
+"""Shared model-loading pieces for every trainer: dtype, 4-bit quantization, LoRA."""
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import Optional
+from typing import Any
 
 import torch
-from transformers import PreTrainedModel, Trainer, TrainingArguments
+from peft import LoraConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
+
+from common.config import get
 
 
-@dataclass
-class BaseTrainer(ABC):
-    """Abstract base trainer for all fine-tuning approaches."""
+def torch_dtype(cfg: dict[str, Any]) -> torch.dtype:
+    name = get(cfg, "model.torch_dtype", "bfloat16")
+    return getattr(torch, name)
 
-    model_name_or_path: str
-    output_dir: str
-    num_train_epochs: int = 3
-    per_device_train_batch_size: int = 8
-    per_device_eval_batch_size: int = 8
-    learning_rate: float = 2e-4
-    warmup_steps: int = 500
-    weight_decay: float = 0.01
-    seed: int = 42
-    device: str = "cuda" if torch.cuda.is_available() else "cpu"
 
-    @abstractmethod
-    def prepare_model(self) -> PreTrainedModel:
-        """Load and prepare model for training."""
-        pass
+def quant_config(cfg: dict[str, Any]):
+    if not get(cfg, "model.load_in_4bit", False):
+        return None
+    from transformers import BitsAndBytesConfig
 
-    @abstractmethod
-    def train(self, train_dataset, eval_dataset=None) -> None:
-        """Train the model."""
-        pass
+    return BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_use_double_quant=True,
+        bnb_4bit_compute_dtype=torch_dtype(cfg),
+    )
 
-    def get_training_args(self, **kwargs) -> TrainingArguments:
-        """Create TrainingArguments with defaults."""
-        return TrainingArguments(
-            output_dir=self.output_dir,
-            num_train_epochs=self.num_train_epochs,
-            per_device_train_batch_size=self.per_device_train_batch_size,
-            per_device_eval_batch_size=self.per_device_eval_batch_size,
-            learning_rate=self.learning_rate,
-            warmup_steps=self.warmup_steps,
-            weight_decay=self.weight_decay,
-            seed=self.seed,
-            save_strategy="epoch",
-            logging_steps=10,
-            **kwargs,
-        )
+
+def lora_config(cfg: dict[str, Any]) -> LoraConfig:
+    return LoraConfig(
+        r=get(cfg, "lora.r", 16),
+        lora_alpha=get(cfg, "lora.alpha", 32),
+        lora_dropout=get(cfg, "lora.dropout", 0.05),
+        target_modules=get(cfg, "lora.target_modules", "all-linear"),
+        bias="none",
+        task_type="CAUSAL_LM",
+    )
+
+
+def load_model_and_tokenizer(
+    cfg: dict[str, Any], adapter: str | None = None
+) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
+    name = get(cfg, "model.name")
+    tokenizer = AutoTokenizer.from_pretrained(name)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "left"
+    model = AutoModelForCausalLM.from_pretrained(
+        name,
+        dtype=torch_dtype(cfg),
+        quantization_config=quant_config(cfg),
+        device_map="auto",
+    )
+    if adapter:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, adapter)
+    model.eval()
+    return model, tokenizer

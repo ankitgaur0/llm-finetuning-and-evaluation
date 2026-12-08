@@ -1,13 +1,13 @@
 """I/O utilities for reading/writing JSONL files."""
 
 import json
+from collections.abc import Generator
 from pathlib import Path
-from typing import Any, Generator, Optional
 
 
-def read_jsonl(path: str, limit: Optional[int] = None) -> Generator[dict, None, None]:
+def read_jsonl(path: str, limit: int | None = None) -> Generator[dict, None, None]:
     """Read JSONL file line by line."""
-    with open(path, "r") as f:
+    with open(path) as f:
         for i, line in enumerate(f):
             if limit and i >= limit:
                 break
@@ -32,5 +32,5 @@ def append_jsonl(path: str, data: dict) -> None:
 
 def count_jsonl(path: str) -> int:
     """Count lines in JSONL file."""
-    with open(path, "r") as f:
+    with open(path) as f:
         return sum(1 for _ in f if _.strip())

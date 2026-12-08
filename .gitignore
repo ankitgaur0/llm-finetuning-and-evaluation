@@ -54,7 +54,8 @@ outputs/
 
 # Data files (JSONL datasets)
 *.jsonl
-data/
+/data/
+llm_finetuning/projects/*/data/
 
 # IDE
 .vscode/
@@ -72,3 +73,6 @@ data/
 .cache/
 .tmp/
 temp/
+
+# Internal implementation docs (not published)
+docs/internal/

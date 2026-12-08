@@ -1,10 +1,9 @@
 """Test I/O utilities."""
 
-import json
 import tempfile
 from pathlib import Path
 
-from common.io import read_jsonl, write_jsonl, append_jsonl, count_jsonl
+from common.io import append_jsonl, count_jsonl, read_jsonl, write_jsonl
 
 
 def test_write_read_jsonl():

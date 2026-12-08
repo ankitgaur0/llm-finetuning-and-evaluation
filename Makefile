@@ -1,4 +1,17 @@
-.PHONY: help install dev test lint format clean
+.PHONY: help install dev test lint format clean p03-data p03-eval-base p03-smoke
+
+P03 := llm_finetuning.projects.p03_tax_reasoning_grpo
+P03_CFG ?= llm_finetuning/projects/p03_tax_reasoning_grpo/configs/full.yaml
+
+p03-data:
+	uv run python -m $(P03).generator --config $(P03_CFG)
+
+p03-eval-base:
+	uv run python -m $(P03).evaluate --config $(P03_CFG) --name prompt_only --limit 100
+
+p03-smoke:
+	uv run python -m $(P03).generator --config llm_finetuning/projects/p03_tax_reasoning_grpo/configs/smoke.yaml
+	uv run python -m $(P03).train --config llm_finetuning/projects/p03_tax_reasoning_grpo/configs/smoke.yaml --method grpo --name smoke
 
 help:
 	@echo "LLM Fine-tuning Project"

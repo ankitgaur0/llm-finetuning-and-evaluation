@@ -1,51 +1,33 @@
-"""Supervised Fine-Tuning (SFT) trainer."""
+"""SFT trainer builder (TRL), prompt-completion format, loss on completion tokens only."""
 
-import torch
-from transformers import AutoModelForCausalLM, Trainer
+from typing import Any
 
-from llm_finetuning.core.base import BaseTrainer
+from datasets import Dataset
+from trl import SFTConfig, SFTTrainer
+
+from common.config import get
+from llm_finetuning.core.base import lora_config, quant_config
+
+SFT_DEFAULTS: dict[str, Any] = {
+    "learning_rate": 2e-5,
+    "num_train_epochs": 2,
+    "max_length": 2048,
+    "per_device_train_batch_size": 4,
+    "gradient_accumulation_steps": 4,
+    "bf16": True,
+    "gradient_checkpointing": True,
+    "logging_steps": 5,
+    "save_strategy": "epoch",
+    "report_to": "none",
+}
 
 
-class SFTTrainer(BaseTrainer):
-    """Trainer for Supervised Fine-Tuning."""
-
-    use_lora: bool = False
-
-    def prepare_model(self):
-        """Load model for SFT."""
-        model = AutoModelForCausalLM.from_pretrained(
-            self.model_name_or_path,
-            torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
-            device_map=self.device,
-        )
-
-        if self.use_lora:
-            from peft import LoraConfig, get_peft_model
-
-            lora_config = LoraConfig(
-                r=8,
-                lora_alpha=16,
-                lora_dropout=0.05,
-                target_modules=["q_proj", "v_proj"],
-                bias="none",
-                task_type="CAUSAL_LM",
-            )
-            model = get_peft_model(model, lora_config)
-            model.print_trainable_parameters()
-
-        return model
-
-    def train(self, train_dataset, eval_dataset=None) -> None:
-        """Train the model with SFT."""
-        model = self.prepare_model()
-        training_args = self.get_training_args()
-
-        trainer = Trainer(
-            model=model,
-            args=training_args,
-            train_dataset=train_dataset,
-            eval_dataset=eval_dataset,
-        )
-
-        trainer.train()
-        model.save_pretrained(f"{self.output_dir}/final_model")
+def build_sft_trainer(cfg: dict[str, Any], train_dataset: Dataset, output_dir: str) -> SFTTrainer:
+    args = SFTConfig(output_dir=output_dir, seed=get(cfg, "seed", 42), **{**SFT_DEFAULTS, **get(cfg, "sft", {})})
+    return SFTTrainer(
+        model=get(cfg, "model.name"),
+        args=args,
+        train_dataset=train_dataset,
+        peft_config=lora_config(cfg),
+        quantization_config=quant_config(cfg),
+    )

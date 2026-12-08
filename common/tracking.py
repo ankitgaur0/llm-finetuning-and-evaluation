@@ -1,53 +1,44 @@
-"""Experiment tracking and run management."""
+"""Run folders: runs/<project>/<timestamp>_<name>/ with config snapshot, git hash, metrics."""
 
 import json
-import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 class RunTracker:
-    """Track experiment runs with configs, git info, and metrics."""
-
-    def __init__(self, base_dir: str = "./runs", project_name: str = "default"):
-        self.base_dir = Path(base_dir)
-        self.project_name = project_name
-        self.timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.run_dir = self.base_dir / project_name / self.timestamp
+    def __init__(self, project: str, name: str = "run", base_dir: str | Path = "runs"):
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.run_dir = Path(base_dir) / project / f"{stamp}_{name}"
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.metrics_file = self.run_dir / "metrics.json"
-        self.config_file = self.run_dir / "config.json"
-        self.metrics: Dict[str, Any] = {}
+        self.metrics: dict[str, Any] = {}
+        self.history: dict[str, list[dict[str, float]]] = {}
 
-    def save_config(self, config: Dict[str, Any]) -> None:
-        """Save config snapshot."""
-        with open(self.config_file, "w") as f:
-            json.dump(config, f, indent=2)
+    def save_config(self, config: dict[str, Any]) -> None:
+        (self.run_dir / "config.json").write_text(json.dumps(config, indent=2, default=str))
 
     def save_git_info(self) -> None:
-        """Save git commit hash and status."""
         try:
-            commit = subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=self.run_dir.parent.parent
-            ).decode().strip()
-            with open(self.run_dir / "git_commit.txt", "w") as f:
-                f.write(commit)
-        except Exception:
-            pass
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+            dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            commit, dirty = "unknown", True
+        (self.run_dir / "git_commit.txt").write_text(f"{commit}{' (dirty)' if dirty else ''}\n")
 
-    def log_metric(self, key: str, value: float, step: Optional[int] = None) -> None:
-        """Log a metric value."""
-        if key not in self.metrics:
-            self.metrics[key] = []
-        self.metrics[key].append({"value": value, "step": step or len(self.metrics[key])})
+    def log_metric(self, key: str, value: float, step: int | None = None) -> None:
+        series = self.history.setdefault(key, [])
+        series.append({"step": len(series) if step is None else step, "value": float(value)})
+        self.metrics[key] = float(value)
+        self.save_metrics()
+
+    def update(self, values: dict[str, Any]) -> None:
+        self.metrics.update(values)
         self.save_metrics()
 
     def save_metrics(self) -> None:
-        """Save metrics to JSON file."""
-        with open(self.metrics_file, "w") as f:
-            json.dump(self.metrics, f, indent=2)
+        payload = {"final": self.metrics, "history": self.history}
+        (self.run_dir / "metrics.json").write_text(json.dumps(payload, indent=2, default=str))
 
     def __str__(self) -> str:
         return str(self.run_dir)

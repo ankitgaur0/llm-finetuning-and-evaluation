@@ -1,0 +1,57 @@
+# Full run: Qwen3-4B, GRPO + LoRA r16, 8 rollouts/prompt, lr 5e-5. Needs a >=24 GB GPU (A100/L4).
+project: p03_tax_reasoning_grpo
+seed: 42
+
+model:
+  name: Qwen/Qwen3-4B
+  torch_dtype: bfloat16
+  load_in_4bit: false
+
+teacher:                      # rejection-sampled SFT baseline data (self-distillation by default)
+  name: null                  # null -> model.name
+  samples_per_prompt: 4
+  temperature: 0.7
+  enable_thinking: false
+  max_prompts: 2000
+
+data:
+  dir: llm_finetuning/projects/p03_tax_reasoning_grpo/data
+  n_train: 4000
+  n_heldout: 500
+  heldout_template_fraction: 0.2      # 20 templates -> 4 held out, template-disjoint
+  difficulty_mix: {easy: 0.4, mid: 0.4, hard: 0.2}
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear
+
+rewards:
+  enabled: [numeric, format, length]  # ablation: drop entries, e.g. rewards.enabled=[numeric]
+  weights: {numeric: 1.0, format: 0.2, length: 1.0}
+  tolerance: 0.01
+  length_max_chars: 2500
+
+grpo:
+  learning_rate: 5.0e-5
+  num_generations: 8
+  max_completion_length: 768
+  beta: 0.04                          # KL guard to the reference model (TRL default is 0.0)
+  loss_type: dapo
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 2
+  num_train_epochs: 1
+  warmup_ratio: 0.05
+  lr_scheduler_type: cosine
+  save_steps: 50
+
+sft:
+  learning_rate: 2.0e-5
+  num_train_epochs: 2
+  max_length: 2048
+
+eval:
+  max_new_tokens: 768
+  batch_size: 8
+  enable_thinking: false

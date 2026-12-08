@@ -1,7 +1,6 @@
 """Base reward model interface."""
 
 from abc import ABC, abstractmethod
-from typing import Any, List
 
 
 class BaseReward(ABC):
@@ -12,6 +11,6 @@ class BaseReward(ABC):
         """Score a single text."""
         pass
 
-    def score_batch(self, texts: List[str], metadata: List[dict] = None) -> List[float]:
+    def score_batch(self, texts: list[str], metadata: list[dict] = None) -> list[float]:
         """Score a batch of texts."""
         return [self.score(text, metadata[i] if metadata else None) for i, text in enumerate(texts)]

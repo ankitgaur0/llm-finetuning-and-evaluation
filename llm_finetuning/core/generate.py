@@ -1,47 +1,41 @@
-"""Batch inference and generation utilities."""
+"""Batched chat generation for base or base+adapter models."""
+
+from collections.abc import Iterable
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
 
-def generate_batch(
-    model_name_or_path: str,
-    prompts: list[str],
-    max_length: int = 128,
-    temperature: float = 0.7,
-    top_p: float = 0.9,
-    num_return_sequences: int = 1,
-    device: str = "cuda" if torch.cuda.is_available() else "cpu",
+@torch.no_grad()
+def generate_chat(
+    model: PreTrainedModel,
+    tokenizer: PreTrainedTokenizerBase,
+    conversations: Iterable[list[dict[str, str]]],
+    max_new_tokens: int = 768,
+    batch_size: int = 8,
+    temperature: float = 0.0,
+    enable_thinking: bool = False,
 ) -> list[str]:
-    """Generate completions for a batch of prompts."""
-    model = AutoModelForCausalLM.from_pretrained(
-        model_name_or_path,
-        torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-        device_map=device,
-    )
-    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
-
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-
-    inputs = tokenizer(
-        prompts,
-        return_tensors="pt",
-        padding=True,
-        truncation=True,
-        max_length=max_length,
-    ).to(device)
-
-    with torch.no_grad():
-        outputs = model.generate(
-            **inputs,
-            max_length=max_length,
-            temperature=temperature,
-            top_p=top_p,
-            num_return_sequences=num_return_sequences,
-            do_sample=True,
-            pad_token_id=tokenizer.eos_token_id,
+    conversations = list(conversations)
+    outputs: list[str] = []
+    for start in range(0, len(conversations), batch_size):
+        batch = conversations[start : start + batch_size]
+        texts = [
+            tokenizer.apply_chat_template(
+                c, tokenize=False, add_generation_prompt=True, enable_thinking=enable_thinking
+            )
+            for c in batch
+        ]
+        encoded = tokenizer(texts, return_tensors="pt", padding=True).to(model.device)
+        generated = model.generate(
+            **encoded,
+            max_new_tokens=max_new_tokens,
+            do_sample=temperature > 0,
+            temperature=temperature if temperature > 0 else None,
+            top_p=None,
+            top_k=None,
+            pad_token_id=tokenizer.pad_token_id,
         )
-
-    generations = tokenizer.batch_decode(outputs, skip_special_tokens=True)
-    return generations
+        new_tokens = generated[:, encoded["input_ids"].shape[1] :]
+        outputs.extend(tokenizer.batch_decode(new_tokens, skip_special_tokens=True))
+    return outputs
