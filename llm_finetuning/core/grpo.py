@@ -38,11 +38,14 @@ def build_grpo_trainer(
     reward_weights: list[float] | None,
     output_dir: str,
 ) -> GRPOTrainer:
+    # Rollouts must use the same chat template as eval. Qwen3 defaults to thinking mode, which TRL
+    # would otherwise apply silently (train in <think> mode, eval without it).
+    template_kwargs = {"enable_thinking": get(cfg, "eval.enable_thinking", False)}
     args = GRPOConfig(
         output_dir=output_dir,
         seed=get(cfg, "seed", 42),
         reward_weights=reward_weights,
-        **{**GRPO_DEFAULTS, **get(cfg, "grpo", {})},
+        **{**GRPO_DEFAULTS, "chat_template_kwargs": template_kwargs, **get(cfg, "grpo", {})},
     )
     effective = args.per_device_train_batch_size * args.gradient_accumulation_steps
     if effective % args.num_generations:

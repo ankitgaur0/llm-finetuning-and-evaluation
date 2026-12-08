@@ -33,6 +33,8 @@ def run(cfg: dict, method: str, name: str, resume: str | None = None) -> Path:
         trainer = build_grpo_trainer(cfg, dataset, reward_funcs, weights, output_dir=str(tracker.run_dir / "checkpoints"))
     elif method == "sft":
         dataset = load_dataset("json", data_files=str(data_dir / "sft_traces.jsonl"), split="train")
+        thinking = {"enable_thinking": get(cfg, "eval.enable_thinking", False)}   # same template as eval
+        dataset = dataset.map(lambda _: {"chat_template_kwargs": thinking})
         trainer = build_sft_trainer(cfg, dataset, output_dir=str(tracker.run_dir / "checkpoints"))
     else:
         raise ValueError(f"method must be grpo or sft, got {method!r}")
